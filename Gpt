@@ -1,0 +1,49 @@
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
+import openai
+
+# ====== CONFIG ======
+TELEGRAM_BOT_TOKEN = 
+OPENAI_API_KEY = 
+
+openai.api_key = OPENAI_API_KEY
+
+# ====== START COMMAND ======
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🤖 Hello! Main AI Chat Bot hoon.\n\n"
+        "Bas koi bhi message bhejo, main reply dunga 😄"
+    )
+
+# ====== AI REPLY FUNCTION ======
+async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_text = update.message.text
+
+    try:
+        response = openai.ChatCompletion.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {"role": "system", "content": "You are a helpful AI Telegram bot."},
+                {"role": "user", "content": user_text}
+            ],
+            max_tokens=200
+        )
+
+        reply = response["choices"][0]["message"]["content"]
+        await update.message.reply_text(reply)
+
+    except Exception as e:
+        await update.message.reply_text("❌ Error aa gaya, baad me try karo")
+
+# ====== MAIN ======
+def main():
+    app = ApplicationBuilder().token(TELEGRAM_BOT_TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat))
+
+    print("🤖 AI Bot is running...")
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()
